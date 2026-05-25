@@ -1,0 +1,12 @@
+{
+  "name": "@ephramed/ui-components",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "echo \"UI package scaffolded\"",
+    "typecheck": "echo \"UI typecheck pending app setup\"",
+    "lint": "echo \"UI lint pending app setup\"",
+    "test": "echo \"No tests yet\""
+  }
+}

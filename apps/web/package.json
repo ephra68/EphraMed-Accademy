@@ -1,0 +1,12 @@
+{
+  "name": "@ephramed/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo \"Next.js web app pending scaffold\"",
+    "build": "echo \"Next.js web app pending scaffold\"",
+    "typecheck": "echo \"Web typecheck pending scaffold\"",
+    "lint": "echo \"Web lint pending scaffold\"",
+    "test": "echo \"No tests yet\""
+  }
+}

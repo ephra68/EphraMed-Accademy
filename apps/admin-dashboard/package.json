@@ -1,0 +1,12 @@
+{
+  "name": "@ephramed/admin-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo \"Admin dashboard pending scaffold\"",
+    "build": "echo \"Admin dashboard pending scaffold\"",
+    "typecheck": "echo \"Admin typecheck pending scaffold\"",
+    "lint": "echo \"Admin lint pending scaffold\"",
+    "test": "echo \"No tests yet\""
+  }
+}
