@@ -1,0 +1,78 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["CI/CD Pipeline"]
+    types:
+      - completed
+
+jobs:
+  deploy-preview:
+    name: Deploy Preview
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: Deploy to preview environment
+        run: echo "Deploying to preview environment..."
+        # TODO: Add deployment steps (Vercel, Netlify, etc.)
+
+  deploy-production:
+    name: Deploy Production
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all Docker images
+        run: |
+          docker build -t ephramed/api-gateway:latest -f infrastructure/docker/Dockerfile.api-gateway .
+          docker build -t ephramed/auth-service:latest -f infrastructure/docker/Dockerfile.auth-service .
+          docker build -t ephramed/quiz-service:latest -f infrastructure/docker/Dockerfile.quiz-service .
+          docker build -t ephramed/course-service:latest -f infrastructure/docker/Dockerfile.course-service .
+          docker build -t ephramed/ai-service:latest -f infrastructure/docker/Dockerfile.ai-service .
+          docker build -t ephramed/notification-service:latest -f infrastructure/docker/Dockerfile.notification-service .
+          docker build -t ephramed/admin-service:latest -f infrastructure/docker/Dockerfile.admin-service .
+          docker build -t ephramed/web:latest -f infrastructure/docker/Dockerfile.web ./apps/web
+          docker build -t ephramed/admin-dashboard:latest -f infrastructure/docker/Dockerfile.admin-dashboard ./apps/admin-dashboard
+
+      - name: Push to Docker Hub
+        run: |
+          echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+          docker push ephramed/api-gateway:latest
+          docker push ephramed/auth-service:latest
+          docker push ephramed/quiz-service:latest
+          docker push ephramed/course-service:latest
+          docker push ephramed/ai-service:latest
+          docker push ephramed/notification-service:latest
+          docker push ephramed/admin-service:latest
+          docker push ephramed/web:latest
+          docker push ephramed/admin-dashboard:latest
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Deploy to production server
+        run: |
+          echo "Deploying to production server..."
+          # TODO: Add deployment steps (SSH, kubectl, etc.)
+          # Example:
+          # ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "cd /app && docker-compose pull && docker-compose up -d"

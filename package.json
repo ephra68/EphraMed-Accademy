@@ -3,15 +3,32 @@
   "private": true,
   "version": "0.1.0",
   "description": "Plateforme medicale educative francophone.",
-  "packageManager": "pnpm@9.12.0",
   "scripts": {
-    "dev": "pnpm -r --parallel dev",
+    "dev": "pnpm dev --workspace-concurrency=1",
+    "dev:web": "pnpm --filter @ephramed/web dev",
+    "dev:admin": "pnpm --filter @ephramed/admin-dashboard dev",
+    "dev:mobile": "pnpm --filter @ephramed/mobile dev",
+    "dev:quiz": "pnpm --filter @ephramed/quiz-service dev",
+    "dev:course": "pnpm --filter @ephramed/course-service dev",
+    "dev:auth": "pnpm --filter @ephramed/auth-service dev",
+    "dev:ai": "pnpm --filter @ephramed/ai-service dev",
+    "dev:notif": "pnpm --filter @ephramed/notification-service dev",
+    "dev:admin-svc": "pnpm --filter @ephramed/admin-service dev",
+    "dev:gateway": "pnpm --filter @ephramed/api-gateway dev",
+    "dev:gamification": "pnpm --filter @ephramed/gamification dev",
     "build": "pnpm -r build",
-    "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "test:coverage": "pnpm -r test:coverage",
+    "db:generate": "pnpm --filter @ephramed/database db:generate",
+    "db:migrate": "pnpm --filter @ephramed/database db:migrate",
+    "db:studio": "pnpm --filter @ephramed/database db:studio"
   },
   "devDependencies": {
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.0",
+    "supertest": "^6.3.4",
+    "@types/supertest": "^6.0.2"
   }
 }

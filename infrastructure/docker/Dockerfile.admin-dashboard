@@ -1,0 +1,63 @@
+# Build stage
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/admin-dashboard/package.json ./apps/admin-dashboard/
+COPY packages/ui-components/package.json ./packages/ui-components/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+# Install pnpm
+RUN npm install -g pnpm@8.15.4
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy source code
+COPY apps/admin-dashboard/src ./apps/admin-dashboard/src
+COPY apps/admin-dashboard/package.json ./apps/admin-dashboard/
+COPY apps/admin-dashboard/next.config.js ./apps/admin-dashboard/
+COPY apps/admin-dashboard/tsconfig.json ./apps/admin-dashboard/
+COPY apps/admin-dashboard/tailwind.config.ts ./apps/admin-dashboard/
+COPY apps/admin-dashboard/postcss.config.js ./apps/admin-dashboard/
+COPY packages/ui-components/src ./packages/ui-components/src
+COPY packages/shared-types/src ./packages/shared-types/src
+COPY tsconfig.base.json ./
+
+# Build Next.js app
+RUN pnpm --filter @ephramed/admin-dashboard build
+
+# Production stage
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/admin-dashboard/package.json ./apps/admin-dashboard/
+COPY packages/ui-components/package.json ./packages/ui-components/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+# Install pnpm
+RUN npm install -g pnpm@8.15.4
+
+# Install production dependencies only
+RUN pnpm install --frozen-lockfile --prod
+
+# Copy built files from builder
+COPY --from=builder /app/apps/admin-dashboard/.next ./apps/admin-dashboard/.next
+COPY --from=builder /app/apps/admin-dashboard/public ./apps/admin-dashboard/public
+COPY --from=builder /app/packages/ui-components/dist ./packages/ui-components/dist
+COPY --from=builder /app/packages/shared-types/dist ./packages/shared-types/dist
+
+# Expose port
+EXPOSE 3001
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:3001', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"
+
+# Start application
+CMD ["pnpm", "--filter", "@ephramed/admin-dashboard", "start"]

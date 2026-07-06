@@ -11,8 +11,13 @@
     "resolveJsonModule": true,
     "declaration": true,
     "sourceMap": true,
+    "ignoreDeprecations": "6.0",
     "baseUrl": ".",
+    "types": ["node"],
     "paths": {
+      "@ephramed/auth-middleware": ["packages/auth-middleware/src/index.ts"],
+      "@ephramed/database": ["packages/database/src/index.ts"],
+      "@ephramed/security": ["packages/security/src/index.ts"],
       "@ephramed/shared-types": ["packages/shared-types/src/index.ts"],
       "@ephramed/utilities": ["packages/utilities/src/index.ts"]
     }

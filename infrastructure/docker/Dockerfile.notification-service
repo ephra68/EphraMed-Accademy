@@ -1,0 +1,47 @@
+# Build stage
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/notification-service/package.json ./backend/notification-service/
+COPY packages/database/package.json ./packages/database/
+COPY packages/utilities/package.json ./packages/utilities/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+RUN npm install -g pnpm@8.15.4
+RUN pnpm install --frozen-lockfile
+
+COPY backend/notification-service/src ./backend/notification-service/src
+COPY packages/database/src ./packages/database/src
+COPY packages/utilities/src ./packages/utilities/src
+COPY packages/shared-types/src ./packages/shared-types/src
+COPY tsconfig.base.json ./
+
+RUN pnpm --filter @ephramed/notification-service build
+
+# Production stage
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/notification-service/package.json ./backend/notification-service/
+COPY packages/database/package.json ./packages/database/
+COPY packages/utilities/package.json ./packages/utilities/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+RUN npm install -g pnpm@8.15.4
+RUN pnpm install --frozen-lockfile --prod
+
+COPY --from=builder /app/backend/notification-service/dist ./backend/notification-service/dist
+COPY --from=builder /app/packages/database/dist ./packages/database/dist
+COPY --from=builder /app/packages/utilities/dist ./packages/utilities/dist
+COPY --from=builder /app/packages/shared-types/dist ./packages/shared-types/dist
+
+EXPOSE 4005
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:4005/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"
+
+CMD ["node", "backend/notification-service/dist/index.js"]

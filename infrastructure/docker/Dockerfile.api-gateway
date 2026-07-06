@@ -1,0 +1,61 @@
+# Build stage
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/api-gateway/package.json ./backend/api-gateway/
+COPY packages/utilities/package.json ./packages/utilities/
+COPY packages/database/package.json ./packages/database/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+# Install pnpm
+RUN npm install -g pnpm@8.15.4
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy source code
+COPY backend/api-gateway/src ./backend/api-gateway/src
+COPY packages/utilities/src ./packages/utilities/src
+COPY packages/database/src ./packages/database/src
+COPY packages/shared-types/src ./packages/shared-types/src
+COPY tsconfig.base.json ./
+
+# Build
+RUN pnpm --filter @ephramed/api-gateway build
+
+# Production stage
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/api-gateway/package.json ./backend/api-gateway/
+COPY packages/utilities/package.json ./packages/utilities/
+COPY packages/database/package.json ./packages/database/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+# Install pnpm
+RUN npm install -g pnpm@8.15.4
+
+# Install production dependencies only
+RUN pnpm install --frozen-lockfile --prod
+
+# Copy built files from builder
+COPY --from=builder /app/backend/api-gateway/dist ./backend/api-gateway/dist
+COPY --from=builder /app/packages/utilities/dist ./packages/utilities/dist
+COPY --from=builder /app/packages/database/dist ./packages/database/dist
+COPY --from=builder /app/packages/shared-types/dist ./packages/shared-types/dist
+
+# Expose port
+EXPOSE 4000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:4000/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"
+
+# Start application
+CMD ["node", "backend/api-gateway/dist/index.js"]

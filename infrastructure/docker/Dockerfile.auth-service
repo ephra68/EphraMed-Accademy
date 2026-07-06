@@ -1,0 +1,51 @@
+# Build stage
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/auth-service/package.json ./backend/auth-service/
+COPY packages/database/package.json ./packages/database/
+COPY packages/utilities/package.json ./packages/utilities/
+COPY packages/auth-middleware/package.json ./packages/auth-middleware/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+RUN npm install -g pnpm@8.15.4
+RUN pnpm install --frozen-lockfile
+
+COPY backend/auth-service/src ./backend/auth-service/src
+COPY packages/database/src ./packages/database/src
+COPY packages/utilities/src ./packages/utilities/src
+COPY packages/auth-middleware/src ./packages/auth-middleware/src
+COPY packages/shared-types/src ./packages/shared-types/src
+COPY tsconfig.base.json ./
+
+RUN pnpm --filter @ephramed/auth-service build
+
+# Production stage
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/auth-service/package.json ./backend/auth-service/
+COPY packages/database/package.json ./packages/database/
+COPY packages/utilities/package.json ./packages/utilities/
+COPY packages/auth-middleware/package.json ./packages/auth-middleware/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+RUN npm install -g pnpm@8.15.4
+RUN pnpm install --frozen-lockfile --prod
+
+COPY --from=builder /app/backend/auth-service/dist ./backend/auth-service/dist
+COPY --from=builder /app/packages/database/dist ./packages/database/dist
+COPY --from=builder /app/packages/utilities/dist ./packages/utilities/dist
+COPY --from=builder /app/packages/auth-middleware/dist ./packages/auth-middleware/dist
+COPY --from=builder /app/packages/shared-types/dist ./packages/shared-types/dist
+
+EXPOSE 4001
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:4001/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"
+
+CMD ["node", "backend/auth-service/dist/index.js"]

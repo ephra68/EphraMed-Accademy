@@ -28,7 +28,8 @@ const routes = [
   { path: "/quiz", target: process.env.QUIZ_SERVICE_URL },
   { path: "/courses", target: process.env.COURSE_SERVICE_URL },
   { path: "/ai", target: process.env.AI_SERVICE_URL },
-  { path: "/notifications", target: process.env.NOTIFICATION_SERVICE_URL }
+  { path: "/notifications", target: process.env.NOTIFICATION_SERVICE_URL },
+  { path: "/admin", target: process.env.ADMIN_SERVICE_URL }
 ];
 
 for (const route of routes) {
